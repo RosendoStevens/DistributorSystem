@@ -156,6 +156,10 @@ const Cloud = (() => {
     if (session) {
       try { const p = await loadProfile(); add(!!p, 'Your login has a profile', p ? '' : 'Run neon/schema.sql, then sign out and in again.'); if (p) { await rpc('sync_state'); add(true, 'Database functions work', ''); } }
       catch (e) { add(false, 'Database functions work', e.message); }
+      /* try each table the app opens, so a failure names the exact one */
+      const T = ['settings', 'areas', 'agents', 'products', 'customers', 'invoices?select=*,invoice_lines(*),payments(*)', 'orders', 'commission_rules', 'agent_targets', 'product_costs', 'stock_moves', 'expenses', 'day_closings', 'role_perms', 'profiles'];
+      for (const t of T) { try { await rest('/' + t + (t.includes('?') ? '&' : '?') + 'limit=1'); } catch (e) { add(false, 'Open ' + t.split('?')[0], (e.raw || e.message) + (e.code ? ' [' + e.code + ']' : '') + (e.status ? ' (HTTP ' + e.status + ')' : '')); } }
+      try { await rpc('stock_levels'); } catch (e) { add(false, 'Function stock_levels', (e.raw || e.message) + (e.code ? ' [' + e.code + ']' : '')); }
     }
     return out;
   }
